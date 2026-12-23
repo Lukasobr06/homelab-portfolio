@@ -17,6 +17,9 @@ real values.
 | UniFi Network Application | Management of the UniFi access points | Docker inside an LXC container |
 | Windows Server | Domain controller (Active Directory, DNS) | VM with UEFI and TPM |
 | secwatch | Checks BSI advisories against my systems, updates on approval | LXC container, Cloudflare Tunnel |
+| GLPI | Ticket system and inventory for practice | LXC container |
+| Checkmk | Monitoring of servers and services | LXC container |
+| Windows PC | Hardened client with backups and update approval | Separate VLAN behind OPNsense |
 
 ## Architecture
 
@@ -100,6 +103,13 @@ on all systems. If something is affected, a validated update plan arrives by mai
 I approve it from my phone: no open port, snapshot first, automatic rollback.
 
 ➡️ [Flow and security design](secwatch/README.en.md)
+
+## Windows PC: hardening and integration
+
+Separate accounts, BitLocker, backups the PC cannot delete, SSH with 2FA and updates only
+after approval. Also game streaming across network boundaries and a local language model.
+
+➡️ [Setup and measures](windows-pc/README.en.md)
 
 ## Example configs
 

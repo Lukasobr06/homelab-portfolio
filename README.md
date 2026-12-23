@@ -17,6 +17,9 @@ Platzhalter, keine echten Werte.
 | UniFi Network Application | Verwaltung der UniFi-Access-Points | Docker in einem LXC-Container |
 | Windows Server | Domain Controller (Active Directory, DNS) | VM mit UEFI und TPM |
 | secwatch | Prüft BSI-Warnungen gegen meine Systeme, Updates per Freigabe | LXC-Container, Cloudflare Tunnel |
+| GLPI | Ticketsystem und Inventar zum Üben | LXC-Container |
+| Checkmk | Überwachung von Servern und Diensten | LXC-Container |
+| Windows-PC | Abgesicherter Client mit Backup und Update-Freigabe | Eigenes VLAN hinter OPNsense |
 
 ## Architektur
 
@@ -102,6 +105,13 @@ abgeglichen. Ist etwas betroffen, kommt ein geprüfter Update-Plan per Mail, den
 vom Handy freigebe, ohne offenen Port, mit Snapshot und automatischem Rollback.
 
 ➡️ [Ablauf und Sicherheitskonzept](secwatch/README.md)
+
+## Windows-PC: absichern und einbinden
+
+Getrennte Konten, BitLocker, Backups ohne Löschrecht, SSH mit 2FA und Updates nur nach
+Freigabe. Dazu Game-Streaming über Netzgrenzen und ein lokales Sprachmodell.
+
+➡️ [Aufbau und Maßnahmen](windows-pc/README.md)
 
 ## Beispiel-Configs
 
