@@ -1,6 +1,6 @@
 # Securing a Windows PC and connecting it to the homelab
 
-🇩🇪 [Deutsche Version](README.md)
+[Deutsche Version](README.md)
 
 My personal Windows PC is mostly used for gaming. I still wanted it to behave roughly
 like a managed company machine: separate accounts, encryption, central backups,
@@ -65,12 +65,10 @@ flowchart TB
     class tv,glpi,cmk,gate,bak,pc,ki neu
 ```
 
-**Legend**
-
-| Color | Meaning |
+| Color on the map | Meaning |
 |---|---|
-| 🟦 Blue, thin border | Previous state: network and servers |
-| 🟩 Green, thick border | Newly added or newly integrated |
+| Blue, thin border | Previous state: network and servers |
+| Green, thick border | Newly added or newly integrated |
 
 The PC sits in its own VLAN behind the firewall. From there it can only reach the
 services it needs. The management interfaces of the hypervisor and the firewall are
@@ -156,13 +154,13 @@ sequenceDiagram
 
 The agent on the PC runs with system privileges, so I kept it tightly restricted:
 
-- **The PC opens the connection.** It fetches its jobs. No port has to be open on the PC
+- The PC fetches its jobs itself. No port has to be open on the PC
   for updates.
-- **The other end is fixed.** The agent accepts one specific TLS certificate only. Each
+- The agent accepts one specific TLS certificate only. Each
   request is also protected with HMAC, a timestamp and a nonce.
-- **Jobs are signed.** The PC only knows the public RSA key. Jobs with a wrong signature,
+- Jobs are signed, the PC only knows the public RSA key. Jobs with a wrong signature,
   expired jobs and jobs that already ran are rejected.
-- **No free-form commands.** There are only fixed actions such as "update package X" or
+- There are only fixed actions such as "update package X" or
   "update Defender". The PC checks them against its own list.
 
 The top of the log shows the first job on 12 December 2026: restore point, Defender
@@ -196,14 +194,10 @@ function Test-Job($job, $signatureValid, $done) {
 The PC backs up personal files, saved games and application settings to the home server
 with [restic](https://restic.net/).
 
-- **Encrypted on the PC:** The backup target only receives encrypted data.
-- **Append-only:** The [rest-server](https://github.com/restic/rest-server) runs with
-  `--append-only`. The PC can add new snapshots but cannot delete old ones.
-- **Cleanup on the server only:** The server removes old snapshots by fixed rules and
-  then checks the repository.
-- **Second location:** A copy of the encrypted repository is kept outside the home
-  server.
-- **Restore tested:** I have restored files as a test.
+The data is already encrypted on the PC. The [rest-server](https://github.com/restic/rest-server)
+runs with `--append-only`, so the PC can add new snapshots but not delete old ones. Cleanup
+only happens on the server, which also checks the repository afterwards. A copy is kept
+outside the home server. I have tried a restore.
 
 Ransomware on the PC could damage the current files, but it could not remove the older
 backups.
@@ -220,7 +214,7 @@ connection.
 
 ### Access expires after two days
 
-As an extra safeguard, access is valid for **48 hours** at most. After that I have to
+As an extra safeguard, access is valid for 48 hours at most. After that I have to
 confirm it again at the PC itself with the admin password.
 
 ```mermaid
@@ -286,20 +280,25 @@ questions about my notes it got one wrong. I check important answers against the
 
 ## What went wrong
 
-**NAT defeated the network separation.** The PC could still reach the hypervisor's
+### Network separation bypassed by NAT
+
+The PC could still reach the hypervisor's
 management interface from its VLAN. Because of NAT, the request appeared to come from
 the firewall, and that address was allowed. The firewall now blocks this traffic
 earlier, and its address is no longer on the allowlist.
 
-**Defender reported a vulnerable driver.** It was not a virus. A processor tuning tool
+### Defender warning
+
+Defender reported a vulnerable driver, but no virus. A processor tuning tool
 had installed the WinRing0 driver. Signed but insecure drivers like this are also used
 in attacks (Bring Your Own Vulnerable Driver). I removed the tool completely.
 
 ## What I learned
 
-- **Inventory first:** A system that is not recorded will not be checked.
-- **Uninstalling often beats updating:** I don't have to secure software I don't need.
-- **Test the separation:** A rule is only finished once I have tried the forbidden path
-  myself.
-- **Start from the risk when granting rights:** Backup, remote access and the update agent
-  each get only what they really need.
+The PC was not part of any check for a long time, and that is exactly where the
+vulnerability was. Whatever is missing from the inventory does not get checked.
+
+I could have updated TeamViewer, but I no longer needed it, so I removed it.
+
+I only noticed that the VLAN did not separate the PC from the management network because I
+tried it.

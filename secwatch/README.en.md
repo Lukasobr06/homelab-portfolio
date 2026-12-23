@@ -1,9 +1,9 @@
 # secwatch: automatic BSI advisory checks and approved patching
 
-🇩🇪 [Deutsche Version](README.md)
+[Deutsche Version](README.md)
 
-When a major vulnerability goes public, every hour counts. I didn't want to rely
-on stumbling across an advisory by chance. secwatch checks the advisories of the
+I used to hear about major vulnerabilities more or less by chance and wanted to change
+that. secwatch checks the advisories of the
 German Federal Office for Information Security (BSI, WID / CERT-Bund) every day
 against the actual software versions in my homelab. If a system is affected, I get
 a ready-made update plan by mail and can approve it with one click, even from my
@@ -20,7 +20,7 @@ flowchart TB
     inv[Inventory<br/>software per system] --> check
 
     subgraph ct[secwatch container]
-        check[Daily check<br/>advisory ↔ inventory] -->|affected| llm[AI drafts update plan<br/>no tools, text only]
+        check[Daily check<br/>advisory vs. inventory] -->|affected| llm[AI drafts update plan<br/>no tools, text only]
         llm --> allow{Allowlist<br/>ok?}
         allow -->|no| drop[discarded + notice]
         allow -->|yes| mail[Mail with one-time link]
@@ -40,20 +40,20 @@ flowchart TB
     rollback --> report
 ```
 
-1. **Inventory:** A restricted account regularly reads which packages and versions
+1. A restricted account regularly reads which packages and versions
    run on the host, the firewall and the containers.
-2. **Matching:** New advisories are compared with the inventory. For the host, an
+2. New advisories are compared with the inventory. For the host, an
    advisory only counts if a package update actually exists.
-3. **Plan:** For each affected system an AI writes an update plan as JSON. It gets
-   the advisory as plain data and has **no tools**, so it cannot execute anything.
-4. **Allowlist:** Every command must fully match a fixed pattern; shell characters
+3. For each affected system an AI writes an update plan as JSON. It gets
+   the advisory as plain data and has no tools, so it cannot execute anything.
+4. Every command must fully match a fixed pattern; shell characters
    are rejected outright.
-5. **Mail + approval:** The link works once and for 24 hours. The page is not
+5. The link works once and for 24 hours. The page is not
    exposed directly but only via a Cloudflare Tunnel with a login in front, followed
    by password and TOTP.
-6. **Execution:** Only after approval, command by command through a wrapper on the
+6. Only after approval, command by command through a wrapper on the
    host. Snapshot first, checks afterwards.
-7. **Report:** The result arrives by mail. If the host needs a reboot, that is a
+7. The result arrives by mail. If the host needs a reboot, that is a
    separate plan with its own approval.
 
 ## Security design
@@ -78,17 +78,18 @@ and commands.
 
 ## What I learned
 
-- **AI as a tool, not as admin:** The AI suggests; deciding and executing happen
-  in other layers, so a wrong or manipulated answer stays harmless.
-- **Defense in depth in practice:** Every stage assumes the previous one could be
-  compromised.
-- **Report failures honestly:** A failed firmware upgrade was initially reported as
-  successful. Since then only the version compare counts.
-- **An alerting tool is only as good as its inventory:** When a major PHP vulnerability hit in October 2026, secwatch stayed silent at first because PHP on the firewall wasn't tracked at all. I found it by checking manually. PHP is part of the inventory now, and the update then went through as a normal approved plan.
-- **Zero trust instead of port forwarding:** A tunnel with login in front is simpler
-  and safer than a forwarded port plus VPN.
-- **systemd does a lot:** Timers, path units, sandboxing and encrypted credentials
-  replace a lot of custom logic.
+A failed firmware upgrade was reported as successful at first. Since then only the version
+compare counts.
+
+When a major PHP vulnerability came out in October 2026, secwatch reported nothing at first
+because PHP on the firewall was not tracked. I found it by hand. PHP is in the inventory
+now, and the update then went through as a normal approved plan.
+
+The AI part may only write suggestions. Checking and executing is done by other parts, so a
+wrong or manipulated answer does no damage.
+
+I also worked a lot with systemd. Timers, path units, sandboxing and encrypted credentials
+saved me quite a bit of custom code.
 
 ## Example
 

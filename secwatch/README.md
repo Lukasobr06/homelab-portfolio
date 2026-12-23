@@ -1,9 +1,9 @@
 # secwatch: BSI-Warnungen automatisch prüfen und Fixes per Freigabe einspielen
 
-🇬🇧 [English version](README.en.md)
+[English version](README.en.md)
 
-Wenn eine große Sicherheitslücke öffentlich wird, zählt jede Stunde. Ich wollte
-nicht mehr darauf angewiesen sein, zufällig eine Meldung zu lesen. secwatch prüft
+Von großen Sicherheitslücken habe ich früher eher zufällig gelesen. Das wollte ich
+ändern. secwatch prüft
 deshalb jeden Tag die Warnmeldungen des BSI (WID / CERT-Bund) gegen den
 tatsächlichen Softwarestand meines Homelabs. Ist ein System betroffen, bekomme ich
 einen fertigen Update-Plan per Mail und kann ihn mit einem Klick freigeben, auch
@@ -20,7 +20,7 @@ flowchart TB
     inv[Inventar<br/>Softwarestand je System] --> check
 
     subgraph ct[secwatch-Container]
-        check[Täglicher Check<br/>Meldung ↔ Inventar] -->|betroffen| llm[KI erstellt Update-Plan<br/>ohne Tools, nur Text]
+        check[Täglicher Check<br/>Meldung gegen Inventar] -->|betroffen| llm[KI erstellt Update-Plan<br/>ohne Tools, nur Text]
         llm --> allow{Erlaubnisliste<br/>ok?}
         allow -->|nein| drop[verworfen + Hinweis]
         allow -->|ja| mail[Mail mit Einmal-Link]
@@ -40,22 +40,22 @@ flowchart TB
     rollback --> report
 ```
 
-1. **Inventar:** Ein eingeschränkter Zugang liest regelmäßig aus, welche Pakete und
+1. Ein eingeschränkter Zugang liest regelmäßig aus, welche Pakete und
    Versionen auf Host, Firewall und Containern laufen.
-2. **Abgleich:** Neue BSI-Meldungen werden mit dem Inventar verglichen. Beim Host
+2. Neue BSI-Meldungen werden mit dem Inventar verglichen. Beim Host
    zählt eine Meldung nur, wenn es wirklich ein Paket-Update gibt.
-3. **Plan:** Für jedes betroffene System schreibt eine KI einen Update-Plan als JSON.
-   Sie bekommt die Meldung nur als Datenblock und hat **keine Tools**, kann also
+3. Für jedes betroffene System schreibt eine KI einen Update-Plan als JSON.
+   Sie bekommt die Meldung nur als Datenblock und hat keine Tools, kann also
    nichts selbst ausführen.
-4. **Erlaubnisliste:** Jeder Befehl im Plan muss vollständig auf ein festes Muster
+4. Jeder Befehl im Plan muss vollständig auf ein festes Muster
    passen, Shell-Zeichen sind gar nicht erst erlaubt. Alles andere wird verworfen.
-5. **Mail + Freigabe:** Ich bekomme den Plan per Mail mit einem Link, der nur
+5. Ich bekomme den Plan per Mail mit einem Link, der nur
    einmal und nur 24 Stunden gilt. Die Seite ist nicht direkt im Internet, sondern
    nur über einen Cloudflare Tunnel mit vorgeschaltetem Login erreichbar. Danach
    kommen noch Passwort und TOTP.
-6. **Ausführung:** Erst nach der Freigabe läuft der Plan, Befehl für Befehl über
+6. Erst nach der Freigabe läuft der Plan, Befehl für Befehl über
    einen Wrapper auf dem Host. Vorher wird ein Snapshot angelegt, danach geprüft.
-7. **Bericht:** Das Ergebnis kommt wieder per Mail. Braucht der Host einen Neustart,
+7. Das Ergebnis kommt wieder per Mail. Braucht der Host einen Neustart,
    gibt es dafür einen eigenen Plan mit eigener Freigabe.
 
 ## Sicherheitskonzept
@@ -83,18 +83,18 @@ Grenze zwischen Daten und Befehlen zu testen.
 
 ## Was ich gelernt habe
 
-- **KI als Werkzeug, nicht als Admin:** Die KI darf Vorschläge machen, entscheiden
-  und ausführen tun andere Schichten. So bleibt eine fehlerhafte oder manipulierte
-  Antwort harmlos.
-- **Defense in Depth praktisch:** Jede Stufe geht davon aus, dass die vorherige
-  kompromittiert sein könnte.
-- **Fehler ehrlich melden:** Ein gescheitertes Firmware-Upgrade wurde anfangs als
-  erfolgreich gemeldet. Seitdem zählt nur, was der Versionsvergleich sagt.
-- **Ein Meldetool ist nur so gut wie sein Inventar:** Bei einer großen PHP-Lücke im Oktober 2026 hat secwatch zuerst geschwiegen, weil PHP auf der Firewall gar nicht erfasst war. Gefunden habe ich es beim Nachprüfen von Hand. Seitdem gehört PHP zum Inventar, und das Update lief danach ganz normal als Plan mit Freigabe.
-- **Zero Trust statt Portfreigabe:** Ein Tunnel mit vorgeschalteter Anmeldung ist
-  einfacher und sicherer als eine Portweiterleitung mit VPN.
-- **systemd kann viel:** Timer, Path-Units, Sandboxing und verschlüsselte
-  Credentials ersetzen einiges an eigener Logik.
+Ein gescheitertes Firmware-Upgrade wurde am Anfang als erfolgreich gemeldet. Seitdem zählt
+nur noch der Versionsvergleich.
+
+Bei einer großen PHP-Lücke im Oktober 2026 hat secwatch zuerst nichts gemeldet, weil PHP
+auf der Firewall gar nicht erfasst war. Gefunden habe ich es von Hand. Jetzt steht PHP im
+Inventar, und das Update lief danach normal als Plan mit Freigabe.
+
+Der KI-Teil darf nur Vorschläge schreiben. Prüfen und ausführen machen andere Teile, damit
+eine falsche oder manipulierte Antwort keinen Schaden anrichtet.
+
+Außerdem habe ich viel mit systemd gemacht. Timer, Path-Units, Sandboxing und
+verschlüsselte Credentials haben mir einiges an eigenem Code gespart.
 
 ## Beispiel
 

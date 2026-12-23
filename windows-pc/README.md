@@ -1,6 +1,6 @@
 # Windows-PC absichern und ins Homelab einbinden
 
-🇬🇧 [English version](README.en.md)
+[English version](README.en.md)
 
 Mein privater Windows-PC ist vor allem zum Zocken da. Trotzdem sollte er sich
 ungefähr so verhalten wie ein verwalteter Rechner in einer Firma: getrennte Konten,
@@ -67,12 +67,10 @@ flowchart TB
     class tv,glpi,cmk,gate,bak,pc,ki neu
 ```
 
-**Legende**
-
-| Farbe | Bedeutung |
+| Farbe in der Map | Bedeutung |
 |---|---|
-| 🟦 Blau, dünner Rahmen | Bisheriger Stand: Netzwerk und Server |
-| 🟩 Grün, dicker Rahmen | Neu dazugekommen oder neu eingebunden |
+| Blau, dünner Rahmen | Bisheriger Stand: Netzwerk und Server |
+| Grün, dicker Rahmen | Neu dazugekommen oder neu eingebunden |
 
 Der PC steht in einem eigenen VLAN hinter der Firewall. Von dort erreicht er nur die
 Dienste, die er braucht. Die Verwaltungsoberflächen von Hypervisor und Firewall
@@ -159,15 +157,15 @@ sequenceDiagram
 
 Der Agent auf dem PC läuft mit Systemrechten. Deshalb habe ich ihn eng begrenzt:
 
-- **Verbindung geht vom PC aus.** Der PC holt Aufträge ab. Für Updates muss auf ihm
+- Der PC holt Aufträge ab. Für Updates muss auf ihm
   kein Port offen sein.
-- **Gegenstelle ist festgelegt.** Der Agent akzeptiert nur ein bestimmtes
+- Der Agent akzeptiert nur ein bestimmtes
   TLS-Zertifikat. Jede Anfrage ist zusätzlich mit HMAC, Zeitstempel und Nonce
   gesichert.
-- **Aufträge sind signiert.** Der PC kennt nur den öffentlichen RSA-Schlüssel.
+- Aufträge sind signiert, der PC kennt nur den öffentlichen RSA-Schlüssel.
   Aufträge mit falscher Signatur, abgelaufene und bereits ausgeführte Aufträge werden
   verworfen.
-- **Keine freien Befehle.** Es gibt nur feste Aktionen wie "Paket X aktualisieren"
+- Es gibt nur feste Aktionen wie "Paket X aktualisieren"
   oder "Defender aktualisieren". Der PC prüft sie gegen seine eigene Liste.
 
 Im Log ist oben der erste Auftrag vom 12.12.2026 zu sehen: Wiederherstellungspunkt,
@@ -201,14 +199,10 @@ function Test-Auftrag($auftrag, $signaturGueltig, $erledigt) {
 Der PC sichert persönliche Dateien, Spielstände und Programmeinstellungen mit
 [restic](https://restic.net/) auf den Homeserver.
 
-- **Verschlüsselt auf dem PC:** Das Backup-Ziel bekommt nur verschlüsselte Daten.
-- **Nur anhängen:** Der [rest-server](https://github.com/restic/rest-server) läuft mit
-  `--append-only`. Der PC kann neue Stände anlegen, alte aber nicht löschen.
-- **Aufräumen nur auf dem Server:** Alte Stände entfernt der Server nach festen
-  Regeln und prüft danach das Repository.
-- **Zweiter Ort:** Eine Kopie des verschlüsselten Repositorys liegt außerhalb des
-  Homeservers.
-- **Wiederherstellung getestet:** Dateien habe ich testweise zurückgespielt.
+Verschlüsselt wird schon auf dem PC. Der [rest-server](https://github.com/restic/rest-server)
+läuft mit `--append-only`, der PC kann also neue Stände anlegen, aber keine alten löschen.
+Aufgeräumt wird nur auf dem Server, der danach auch das Repository prüft. Eine Kopie liegt
+außerhalb des Homeservers. Eine Wiederherstellung habe ich ausprobiert.
 
 Ein Verschlüsselungstrojaner auf dem PC könnte also die aktuellen Dateien
 beschädigen, die älteren Backups aber nicht entfernen.
@@ -225,7 +219,7 @@ SSH verschlüsselt dabei die gesamte Verbindung.
 
 ### Zugang läuft nach zwei Tagen ab
 
-Als zusätzliche Sicherung gilt der Zugang höchstens **48 Stunden**. Danach muss ich ihn
+Als zusätzliche Sicherung gilt der Zugang höchstens 48 Stunden. Danach muss ich ihn
 direkt am PC mit dem Admin-Passwort neu bestätigen.
 
 ```mermaid
@@ -293,22 +287,27 @@ an der Quelle nach.
 
 ## Was schiefging
 
-**NAT hat die Netztrennung ausgehebelt.** Der PC kam aus seinem VLAN trotzdem an die
+### Netztrennung durch NAT umgangen
+
+Der PC kam aus seinem VLAN trotzdem an die
 Verwaltungsoberfläche des Hypervisors. Durch NAT sah die Anfrage dort so aus, als käme
 sie von der Firewall, und deren Adresse war erlaubt. Jetzt blockiert die Firewall den
 Zugriff schon vorher, und ihre Adresse steht nicht mehr auf der Erlaubnisliste.
 
-**Defender meldete einen verwundbaren Treiber.** Es war kein Virus. Ein Tuning-Tool für
+### Warnung vom Defender
+
+Defender meldete einen verwundbaren Treiber, aber keinen Virus. Ein Tuning-Tool für
 den Prozessor hatte den Treiber WinRing0 mitgebracht. Solche signierten, aber
 unsicheren Treiber werden auch für Angriffe genutzt (Bring Your Own Vulnerable
 Driver). Ich habe das Tool komplett entfernt.
 
 ## Was ich gelernt habe
 
-- **Inventar zuerst:** Ein System, das nicht erfasst ist, wird auch nicht geprüft.
-- **Deinstallieren ist oft besser als aktualisieren:** Software, die ich nicht brauche,
-  muss ich auch nicht absichern.
-- **Netztrennung testen:** Eine Regel ist erst fertig, wenn ich den verbotenen Weg
-  selbst ausprobiert habe.
-- **Rechte vom Risiko her denken:** Backup, Fernzugriff und Update-Agent bekommen jeweils
-  nur das, was sie wirklich brauchen.
+Der PC war lange in keiner Prüfung drin, und genau dort lag die Lücke. Was nicht
+im Inventar steht, wird auch nicht geprüft.
+
+TeamViewer hätte ich auch aktualisieren können. Gebraucht habe ich es aber nicht mehr, also
+ist es runter.
+
+Dass das VLAN den PC nicht von der Verwaltung getrennt hat, habe ich nur gemerkt, weil ich
+es ausprobiert habe.

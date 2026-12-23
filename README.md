@@ -1,6 +1,6 @@
 # Homelab-Portfolio
 
-🇬🇧 [English version](README.en.md)
+[English version](README.en.md)
 
 Mein Homelab zum Lernen und Ausprobieren: ein einzelner Virtualisierungs-Host, auf
 dem Firewall, DNS-Filter, WLAN-Controller und eine Windows-Domäne laufen. Dieses
@@ -53,50 +53,62 @@ flowchart TB
 
 Der Host hat zwei Bridges:
 
-- **vmbr0** hängt am Heimnetz. Darüber laufen Management, AdGuard, der Domain
+- `vmbr0` hängt am Heimnetz. Darüber laufen Management, AdGuard, der Domain
   Controller und die WAN-Seite von OPNsense.
-- **vmbr1** ist VLAN-aware und liegt auf einer zusätzlichen USB-Netzwerkkarte.
+- `vmbr1` ist VLAN-aware und liegt auf einer zusätzlichen USB-Netzwerkkarte.
   Hier hängt ein internes Segment, das komplett hinter OPNsense liegt.
 
 ## Warum welche Komponente?
 
-**Proxmox VE** – Kostenlos, basiert auf Debian und kann sowohl VMs (KVM) als auch
+### Proxmox VE
+
+Kostenlos, basiert auf Debian und kann sowohl VMs (KVM) als auch
 Container (LXC) betreiben. Snapshots und Backups machen es leicht, Dinge kaputt zu
 machen und wiederherzustellen, und genau dafür ist ein Homelab da.
 
-**OPNsense als Firewall** – Eine echte Firewall-Distribution statt nur Regeln auf dem
+### OPNsense
+
+Eine echte Firewall-Distribution statt nur Regeln auf dem
 Heimrouter. Ich wollte Routing, VLANs, Firewall-Regeln und DHCP so lernen, wie sie
 auch in Firmennetzen vorkommen. Als VM lässt sich die Firewall per Snapshot sichern,
 bevor ich Regeln ändere.
 
-**AdGuard Home** – Filtert Werbung und Tracking per DNS für alle Geräte im Netz, ohne
+### AdGuard Home
+
+Filtert Werbung und Tracking per DNS für alle Geräte im Netz, ohne
 dass auf den Geräten etwas installiert werden muss. Ein schlanker LXC-Container
 reicht dafür völlig aus.
 
-**UniFi** – Die Access Points brauchen einen Controller. Statt einer eigenen Hardware
+### UniFi
+
+Die Access Points brauchen einen Controller. Statt einer eigenen Hardware
 läuft die UniFi Network Application als Docker-Container zusammen mit einer
 separaten MongoDB in einem LXC. Der Container hängt an beiden Bridges, damit er die
 Geräte im internen Segment erreicht.
 
-**Windows Server als Domain Controller** – Im IT-Support arbeite ich täglich mit
+### Windows Server
+
+Im IT-Support arbeite ich täglich mit
 Active Directory. Ein eigener DC erlaubt es, Benutzer, Gruppen, GPOs und
 Domänenbeitritte gefahrlos auszuprobieren. Die VM nutzt UEFI, Secure Boot und ein
 virtuelles TPM wie ein echter, aktueller Server.
 
 ## Was ich gelernt habe
 
-- **Netzwerk-Grundlagen praktisch**: Bridges, VLAN-Trunks, getrennte Segmente und
-  wie ein Paket vom Client über die Firewall ins Internet kommt.
-- **VM vs. Container**: Wann eine volle VM nötig ist (Firewall, Windows) und wann
-  ein leichter LXC-Container reicht (DNS-Filter, Controller).
-- **Docker in LXC**: Unprivilegierte Container brauchen `nesting` und `keyctl`, damit
-  Docker darin läuft.
-- **Windows unter KVM**: VirtIO-Treiber beim Setup einbinden, UEFI und TPM für
-  aktuelle Windows-Versionen, QEMU Guest Agent für sauberes Herunterfahren.
-- **Dienste trennen**: Anwendung und Datenbank als getrennte Container mit eigenem
-  internen Docker-Netz, die Datenbank ist von außen nicht erreichbar.
-- **Dokumentation und Sicherung**: Configs versioniert ablegen, sensible Daten
-  verschlüsselt halten und für die Öffentlichkeit nur bereinigte Beispiele zeigen.
+Am meisten gebracht hat mir das Netzwerk. Mit Bridges, VLAN-Trunks und getrennten
+Segmenten hatte ich vorher nur in der Theorie zu tun, jetzt kann ich den Weg eines Pakets
+bis ins Internet nachvollziehen.
+
+Ein paar Dinge, über die ich beim Aufbau gestolpert bin:
+
+- Docker läuft in unprivilegierten LXC-Containern nur mit `nesting` und `keyctl`.
+- Windows unter KVM braucht beim Setup die VirtIO-Treiber, sonst findet es keine Platte.
+- Für Firewall und Windows nehme ich VMs, für DNS-Filter und Controller reicht LXC.
+- Die Datenbank vom UniFi-Controller hängt in einem eigenen Docker-Netz und ist von außen
+  nicht erreichbar.
+
+Die echten Configs liegen versioniert in einem privaten Repo, hier stehen nur bereinigte
+Beispiele.
 
 ## secwatch: Sicherheitswarnungen automatisch abarbeiten
 
@@ -104,14 +116,14 @@ Jeden Tag werden die Warnmeldungen des BSI mit dem Softwarestand aller Systeme
 abgeglichen. Ist etwas betroffen, kommt ein geprüfter Update-Plan per Mail, den ich
 vom Handy freigebe, ohne offenen Port, mit Snapshot und automatischem Rollback.
 
-➡️ [Ablauf und Sicherheitskonzept](secwatch/README.md)
+Mehr dazu: [Ablauf und Sicherheitskonzept](secwatch/README.md)
 
 ## Windows-PC: absichern und einbinden
 
 Getrennte Konten, BitLocker, Backups ohne Löschrecht, SSH mit 2FA und Updates nur nach
 Freigabe. Dazu Game-Streaming über Netzgrenzen und ein lokales Sprachmodell.
 
-➡️ [Aufbau und Maßnahmen](windows-pc/README.md)
+Mehr dazu: [Aufbau und Maßnahmen](windows-pc/README.md)
 
 ## Beispiel-Configs
 
